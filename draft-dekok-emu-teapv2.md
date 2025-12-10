@@ -1,7 +1,7 @@
 ---
 title: Tunnel Extensible Authentication Protocol (TEAP) Version 2
 abbrev: TEAP
-docname: draft-dekok-emu-teapv2-00
+docname: draft-dekok-emu-teapv2-02
 
 stand_alone: true
 ipr: trust200902
@@ -85,20 +85,20 @@ format is also the same as for TEAPv1, even though the cryptographic
 derivation has changed.
 
 The main difference between TEAPv1 and TEAPv2 is in the cryptographic
-calculations.  The changes for TEAPv2 address a number of issues in
-TEAPv1:
+calculations.  The changes between TEAPv1 and TEAPv2 simplify the
+protocol substantially, and address issues seen with TEAPv1:
 
-* each inner exchange is bound to the TLS tunnel.
+* The Crypto-Binding TLV calculation in TEAPv1 had significant
+  differences between theory and practice.  TEAPv2 redefines the
+  deriviation of the Crypto-Binding TLV to make it simpler.
 
-* Where an inner exchange in TEAPv2 usd an MSK of all zeros, TEAPv2
-  defines a pseudo MSK which is derived from the data being exchanged.
+* A number of inner message exchanges did not tie the Crypto-Binding
+  TLV to the data being exchanged, as the MSK was set to all zeroes.
+  This setting negated most of the utility of the Crypto-Binding TLVs.
+  TEAPv2 simplifies this deriviation, and avoids the use of the
+  Crypto-Binding TLV where it is not necessary.
 
-* each inner exchange includes a Crypto-Binding TLV.
-
-* inner exchanges which use a challenge (e.g. EAP-MSCHAPv2 {{KAMATH}})
-  derive that challenge from the TLS parameters.
-
-* The cryptographic key derivations have been substantially
+* The other cryptographic key derivations have been substantially
   simplified.
 
 The result is a protocol which is simpler and is more extensible.
@@ -143,24 +143,22 @@ method is split into a few steps:
 * Split the resulting keying data into subkeys, which are each used
   for different purposes.
 
-TEAPv1 mixed data from each inner authentication message into
-the key derivation, TEAPv2 mixes data from each inner message.  Some
-inner authentication methods do not derive keys
-(e.g. Basic-Password-Req TLV and Basic-Password-Resp TLV).  Other
+TEAPv1 mixed data from each inner exchange into the key derivation,
+TEAPv2 mixes data only from inner exchanges which derive an MSK and/or
+an EMSK.  For inner exchanges which do not derive an MSK or EMSK,
+TEAPv2 omits the Crypto-Binding TLV.
+
+That is, some inner authentication methods do not derive MSK or EMSK,
+such as Basic-Password-Req TLV and Basic-Password-Resp TLV.  Other
 inner message exchanges such as the CSR-Attributes TLV, PKCS#7 TLV, or
-PKCS#10 TLV also do not derive keys.
+PKCS#10 TLV also do not derive MSK or EMSK.  Inner messages which
+contain those TLVs MUST NOT contain a Crypto-Binding TLV.
 
-Where TEAPv1 uses a Master Session Key (MSK) of all zeros for those
-inner messages which did not define an MSK, TEAPv2 defines a pseudo
-MSK which is tied to the TLS tunnel.  The pseduo MSK is derived from
-the data being exchanged, which should better protect the data from
-on-path attackers.  This pseudo MSK is then used in the cryptographic
-calculations.
-
-The MSK and/or EMSK for each inner message are mixed with a seed from
-previous rounds beginning with the TEAP Phase 2 session_key_seed, to
-yield a new set of keys for this round.  The seed from the final round
-is then used to derive the MSK and EMSK for TEAP.
+Where an inner authentication methed derives the MSK and/or EMSK, those
+keys are mixed with a seed from previous rounds beginning with the
+TEAP Phase 2 session_key_seed, to yield a new set of keys for this
+round.  The seed from the final round is then used to derive the MSK
+and EMSK for TEAP.
 
 ### Key Seeding
 
@@ -191,32 +189,30 @@ PrevRoundKey
 
 MSK
 
-> The Master Session Key (MSK) from the inner message
+> The Master Session Key (MSK) from the inner authentication method.
 > 
 > If the MSK is longer than 32 octets, the extra octets are not used
 > in this structure.
 >
-> If the inner method derives an EMSK but not an MSK, then this field
-> MUST be initialized to all zeros.
->
-> If the inner message does not perform authentication, or the inner
-> authentication method does not derive an MSK or an EMSK, then a
-> pseudo MSK is derived instead.  See (TBD) below for dicussion and
-> definition of the pseudo MSK.
+> If the inner authentication method derives an EMSK but not an MSK,
+> then this field MUST be initialized to all zeros.
 
 EMSK
 
-> The Extended Master Session Key (EMSK) from the inner method.
+> The Extended Master Session Key (EMSK) from the inner authentication
+> method.
 > 
 > If the EMSK is longer than 32 octets, the extra octets are not used
 > in this structure.
 >
-> If the inner method does not derive an EMSK, then this field is
-> initialized to all zeros.
+> If the inner authentiction method derives an MSK but not an EMSK,
+> then this field MUST be initialized to all zeros.
 
-An inner message MUST derive either an MSK (including a pseudo MSK),
-or an EMSK, or both.  The RoundSeed structure MUST NOT have both of
-the MSK and EMSK fields be all zeros.
+Where the inner message is not an authentication method, or the inner
+authentication method does not derive MSK or EMSK
+(e.g. Basic-Password-Resp TLV), then the RoundSeed structure MUST NOT
+be modified.  The inner message also MUST NOT send a Crypto-Binding
+TLV.
 
 ### Key Derivation
 
@@ -237,7 +233,7 @@ structure:
        opaque RoundKey[40];
        opaque CMK[32]
        opaque Challenge[32]
-   } RoundSeed
+   } DerivedKey
 ~~~~
 
 The above fields have the following definitions:
@@ -275,48 +271,14 @@ this process.  Each inner exchange then updates RoundKey.
 
 ## Methods which do not generate MSK or EMSK
 
-Where an inner message does not generate MSK (Basic-Password-Resp TLV
-or PKCS#7 TLV), then a pseudo MSK is calculated which is derived from
-the inner data.  This pseudo MSK ensures that the data from each
-message is mixed in with the data from previous exchanges.  This
-mixing cryptographically binds every inner message to the protected
-tunnel (not just inner authentication messages), and binds each
-message to the previous one.  This cryptographic binding prevents
-on-path attacks.
+Where an inner round has not generated MSK or EMSK, then the resulting
+inner message MUST NOT contain a Crypto-Binding TLV.
 
-In contrast, TEAPv1 sets the MSK to zero for these TLVs, which does
-not tie the data to the TLS session, or prevent on-path attackers.
-
-~~~~
-  MSK = TLS-Exporter("EXPORTER: TEAPv2 Pseudo MSK",
-                     data, 32)
-~~~~
-
-Where "data" is the contents of the TLV.  That is, everything encoded
-in the TLV after the four octet TLV header.  The following list shows
-the TLVs which are used in inner message exchanges, and the contents
-which are used as the "data" fefined above.
-
-* Basic-Password-Req TLV: Value
-
-* Basic-Password-Resp TLV: Userlen, Username, Passlen, Password
-
-* CSR-Attributes TLV: DER Encoded CSR Attributes
-
-* PKCS#7 TLV: PKCS#7 Data
-
-* PKCS#10 TLV: PKCS#10 Data
-
-The sending party MUST inform the receiving party which TLVs are used
-to calculate this pseudo MSK via the Pseudo-MSK-Contents TLV, which is
-defined in (TBD), below.
-
-This explicit signal makes implementations easier, because otherwise
-each non-authentication exchange would require special-purpose code to
-process the TLVs being sent.  It also makes future extensions easier,
-as any future non-authentication exchanges can simply be listed in the
-Pseudo-MSK-Contents TLV, and do not need special-purpose code to
-process.
+For these inner messages, the RoundSeed contents MUST remain
+unchanged.  That is, the Crypto-Binding TLV is calculated, and the
+RoundSeed updated only for inner authentication methods which derive
+MSK or EMSK.  The Crypto-Binding TLV is therefore calculated as if
+other inner exchanges do not exist.
 
 ## Computing the Compound-MAC {#computing-compound-mac}
 
@@ -346,7 +308,12 @@ derivation:
 ~~~
 
 The value for RoundSeed MUST use the PrevRoundSeed from the previous
-round, along with the MSK and the EMSK from the final inner message.
+round, along with the MSK and the EMSK (if available) from the final
+inner exchange.
+
+Where no inner exchange derives an MSK or EMSK, then the RoundSeed
+structure is unchanged from its initial value, which has PrevRoundKey
+set to Seed, and the MSK and EMSK fields are all zero.
 
 ## Operation across Multiple Rounds
 
@@ -389,8 +356,9 @@ changes:
 * The Flags field MUST have value 2, to indicate that only the MSK
   Compound-MAC is present.
 
-* the Nonce field is not used.  It SHOULD be set to zeros by the
-  sender.  The receiver MUST ignore it.
+* the Nonce field is set to random values.  There is no need to set
+  the least significant bit to zero or one.  If the least significant
+  bit is set to a particular value, it has no impact on the protocol.
 
 * The ESMK Compound-MAC field is not used.  It SHOULD be set to zeros
   by the sender.  The receiver MUST ignore it.
@@ -409,69 +377,6 @@ re-using the existing Crypto-Binding TLV format means that there are
 minimal changes required to implementations, which is a more useful
 property than saving a few octets of data being exchanged.
 
-### Pseudo-MSK-Contents TLV
-
-The Pseudo-MSK-Contents TLV provides a mechanism for the sender to inform
-the receiver as to which attribute or attributes were used to
-calculate the pseudo MAC.
-
-The Pseudo-MSK-Contents TLV MUST be included in any message where no
-authentication is taking place.  The Pseudo-MSK-Contents TLV MUST be
-included in any message where the inner authentication method does not
-derive either an MSK or an EMSK.  Where a party expects a
-Pseudo-MSK-Contents TLV but does not receive it, then the peer or EAP
-server MUST treat this as a fatal error of 2010 (Missing
-Pseudo-MSK-Contents TLV).
-
-The Pseudo-MSK-Contents TLV MUST NOT be included in any message where
-the inner authentication method derives either an MSK or an EMSK.
-Where a party receives an unexpected Pseudo-MSK-Contents TLV, then the
-peer or EAP server MUST treat this as a fatal error of 2002
-(Unexpected TLVs Exchanged).
-
-Where there is a fatal error due to a problem with the
-Pseudo-MSK-Contents TLV, the party MUST send a NAK TLV which includes
-a reference to the Pseudo-MSK-Contents TLV.
-
-TBD: Do we want to add a Vendor-Id as is done with the NAK TLV?
-
-~~~~
- 0                   1                   2                   3
- 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|M|R|         TLV Type          |            Length             |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|        Type Reference         | ...
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-~~~~
-
-M
-
-> 1 - Required TLV
-
-R
-
-> Reserved, set to zero (0)
-
-TLV Type
-
-> 20 - Pseudo-MSK-Contents
-
-Length
-
-> The Length field is two octets and contains the length of the TLV
-> field in octets.  The Length MUST be at least two (2), and MUST be a
-> multiple of two (2).
->
-> If the Length field is invalid, implementations MUST behave as if
-> Pseudo-MSK-Contents TLV was missing.
-
-Type Reference
-
-> An array of one or more 2-octet values.  The values MUST be the TLV
-> Type numbers of the TLVs which were used as input to the pseudo MAC
-> calculation.
-
 ## Implicit Challenges
 
 TBD EAP-MSCHAPv2
@@ -479,9 +384,5 @@ TBD EAP-MSCHAPv2
 # Security Considerations
 
 # IANA Considerations
-
-TBD - assign new Pseduo-MSK-Contents TLV
-
-TBD - assign Error 2010 (Missing Pseudo-MSK-Contents TLV)
 
 --- back
