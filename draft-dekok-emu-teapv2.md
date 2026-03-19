@@ -363,7 +363,7 @@ derivation than was done for TEAPv1.
 The following sections describe the message formats used in TEAPv2.
 The fields are transmitted from left to right in network byte order.
 
-## EAP MTU
+## EAP MTU {#eap-mtu}
 
 {{RFC3748, Section 3.1}} defines a minimum EAP MTU of 1020 octets.
 However, it defines no maximum MTU, {{RFC3748}} also provides no way
@@ -421,6 +421,86 @@ changes:
 
 * The MSK Compound-MAC field is calculated as described above in
   [](#computing-compound-mac).
+
+### Fragment-MTU TLV {#fragment-mtu-tlv}
+
+The Fragment-MTU TLV allows an EAP peer to indicate its preference of
+MTU to use for the EAP fragments it will receive.
+
+The value MUST reflect any overhead in the transport used by EAP,
+such as EAPOL and RADIUS/EAP-Message, and as such MUST be lower
+than the local link MTU of the peer.
+
+Values lower than 200 bytes are ignored and treated as if 200 was provided.
+
+Values above 1280 are ignored as per the guidance in []{#eap-mtu} and treated
+as if 1280 was provided.
+
+For example, RADIUS sent over a 1500 MTU link has an overhead of at least
+twenty (20) bytes for the RADIUS header, eight (8) bytes for the UDP header,
+ and twenty (20) for either IPv4 or forty (40) bytes for IPv6. For this the
+value of Fragment-MTU MUST be no larger than 1432 and is RECOMMENDED to be
+at least one hundred (100) bytes smaller to cater for additional RADIUS
+attributes and any tunneling transports. The leaves a value of 1332 which
+is higher than 1280 which is the maximum MTU which would make the
+Fragment-MTU TLV superfluous and SHOULD not be sent.
+
+For RADIUS transports, there are two use cases:
+
+ * Home servers can determine if the RADIUS packet was received fragmented
+   and respond with a smaller Fragment-MTU TLV for the originating peer to
+   use.
+
+ * Proxy servers forwarding EAP responses can determine if the RADIUS packet
+   was received fragmented and update the RADIUS request to reflect a
+   reduced value of Framed-MTU as described by {{RFC2869, Section 2.3.3}}.
+
+The value of Fragment-MTU MUST be the smallest of the value received by the
+peer and any locally determined value either decided by the administrator or
+learned from an out-of-bound source such as the RADIUS/Framed-MTU attribute.
+Chosen the smallest value guards against differing link layer MTU that may
+occur due to asymmetric routing of the encapsulating transport such as
+RADIUS.
+
+Upon a peer receiving a Fragment-MTU TLV, it MUST send EAP fragments no
+larger than the value proposed.
+
+The Fragment-MTU TLV MAY appear as an Outer TLV to assist administrators.
+
+The Fragment-MTU TLV is defined as follows:
+
+~~~~
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|M|R|         TLV Type          |            Length             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|           Fragment MTU        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~
+
+M
+
+> Mandatory, set to zero (0)
+
+R
+
+> Reserved, set to zero (0)
+
+TLV Type
+
+> 20 - Fragment-MTU
+
+Length
+
+> 2
+
+Fragment MTU
+
+> The MTU field is two octets and reflects the preference of the peer
+> for the maximum fragment size to use.
+>
+> Values above 1280 are ignored.
 
 # Security Considerations
 
