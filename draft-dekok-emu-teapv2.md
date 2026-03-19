@@ -52,7 +52,7 @@ Tunnel Extensible Authentication Protocol (TEAP) version 1 was first
 defined in {{?RFC7170}}.  However, implementations of that
 specification were found to have limited interoperability, due to the
 complexity of the design, and to under-specification of the
-cryptographic key deriviations that it defined.
+cryptographic key derivations that it defined.
 
 TEAPv1 was updated and clarified in {{I-D.ietf-emu-rfc7170bis}}.  That
 document described a large amount of potential functionality in the
@@ -63,7 +63,7 @@ which could potentially allow on-path attackers control control over
 the data being transported inside of the TLS tunnel.
 
 We do not review the full security issues with TEAPv1 here.  Instead,
-we define TEAPv2, with new and simpler cryptographic key deriviations.
+we define TEAPv2, with new and simpler cryptographic key derivations.
 These derivations address all of the known issues with TEAPv1.
 
 NOTE: For simplicity, this current draft defines TEAPv2 as a delta
@@ -95,7 +95,7 @@ calculation had significant differences between independent
 implementations.  These differences were due to complex derivations of
 multiple intermediate keys, some of which were defined ambiguously.
 This complexity and lack of clarity lead to interoperability problems.
-TEAPv2 simplifies the key deriviations, reduces the number of
+TEAPv2 simplifies the key derivations, reduces the number of
 intermediate keys, and gives smaller (and hopefully clearer)
 definitions for the derivations.
 
@@ -166,12 +166,12 @@ inner methods will provide an MSK or an EMSK.
 TEAPv2 uses the Crypto-Binding TLV to protect both parties from the
 attacks outlined in {{RFC6677}}.  As those attacks are only possible
 when the inner method is EAP, TEAPv2 defines key derivations only when
-then inner method is EAP.  TEAPv2 does not define key deriviations or
+then inner method is EAP.  TEAPv2 does not define key derivations or
 use the Crypto-Binding TLV for other inner method exchanges.
 
-The key deriviations described below MUST be done when the inner
+The key derivations described below MUST be done when the inner
 method is EAP (i.e. when the parties exchange EAP-Payload TLVs).  The
-key deriviations described below MUST NOT be done when the inner
+key derivations described below MUST NOT be done when the inner
 method is anything other than EAP (i.e. when the inner method does not
 include EAP-Payload TLVs).
 
@@ -215,7 +215,7 @@ generated from the final round seed ([](#master-key)).
 
 ### Intermediate Key Seeding {#key-seeding}
 
-The intermediate compound key deriviations for TEAPv2 depend on the
+The intermediate compound key derivations for TEAPv2 depend on the
 following RoundSeed structure.  The RoundSeed structure is defined
 using the same syntax as is used for TLS {{RFC8446}}:
 
@@ -380,7 +380,7 @@ Section 3}} defines a maximum RADIUS packet length of 4096 octets.
 This limit can therefore be in conflict with different local network
 limits seen by the EAP peer.
 
-As a result, TEAPv2 mandates a maximum MTU.  TEAPv2 impementations are
+As a result, TEAPv2 mandates a maximum MTU.  TEAPv2 implementations are
 limited to sending EAP packets which are no larger than 1280 octets in
 size.  That is, the EAP packet Length field ({{RFC3748, Section 4}})
 MUST contain a value which is no larger than 1280.
