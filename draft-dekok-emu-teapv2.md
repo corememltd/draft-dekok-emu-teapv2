@@ -27,7 +27,7 @@ normative:
   RFC3748:
   RFC8174:
   RFC8446:
-  I-D.ietf-emu-rfc7170bis:
+  RFC9930:
 
 informative:
   RFC6677:
@@ -42,7 +42,7 @@ venue:
 This document defines the Tunnel Extensible Authentication Protocol
 (TEAP) version 2.  It addresses a number of security and
 interoperability issues which were found during the publication of
-TEAPv1 ({{I-D.ietf-emu-rfc7170bis}}).
+TEAPv1 ({{RFC9930}}).
 
 --- middle
 
@@ -54,9 +54,9 @@ specification were found to have limited interoperability, due to the
 complexity of the design, and to under-specification of the
 cryptographic key derivations that it defined.
 
-TEAPv1 was updated and clarified in {{I-D.ietf-emu-rfc7170bis}}.  That
+TEAPv1 was updated and clarified in {{RFC9930}}.  That
 document described a large amount of potential functionality in the
-protocol, but also noted in {{I-D.ietf-emu-rfc7170bis, Section 5.1}}
+protocol, but also noted in {{RFC9930, Section 5.1}}
 that only a small subset of that functionality was interoperable.  In
 addition, the interoperable parts of the protocol had security issues
 which could potentially allow on-path attackers control control over
@@ -76,11 +76,11 @@ TEAPv1 document.
 
 Most parts of TEAPv1 are unchanged.  The message and TLV formats are
 the same, as are the derivations for the session_key_seed
-({{I-D.ietf-emu-rfc7170bis, Section 6.1}}).  The derivations for the
+({{RFC9930, Section 6.1}}).  The derivations for the
 Master Session Key (MSK) and the Extended Master Session Key (EMSK)
-({{I-D.ietf-emu-rfc7170bis, Section 6.4}}) have had only minor changes.
+({{RFC9930, Section 6.4}}) have had only minor changes.
 
-The Crypto-Binding TLV {{I-D.ietf-emu-rfc7170bis, Section 4.2.13}} has
+The Crypto-Binding TLV {{RFC9930, Section 4.2.13}} has
 the same format as for TEAPv1, although its value is now calculated
 via a different derivation.  The Crypto-Binding TLV is now used only
 when the inner exchange is an EAP authentication method.
@@ -105,11 +105,11 @@ operations.
 ## Outline of this Document
 
 This document largely follows the same outline as
-{{I-D.ietf-emu-rfc7170bis}}.  Where changes from that document are
+{{RFC9930}}.  Where changes from that document are
 made, the same section titles are used in order to ensure easy
 comparison of the documents.  New sections are added, with new titles.
 For parts of TEAP which are not mentioned herein, this document makes
-no changes from {{I-D.ietf-emu-rfc7170bis}}.
+no changes from {{RFC9930}}.
 
 ## Specification Requirements
 
@@ -129,13 +129,13 @@ Round
 >
 > A round can include multiple inner message exchanges, e.g. EAP-TLS.
 >
-> This term was used in {{I-D.ietf-emu-rfc7170bis}}, but was not
+> This term was used in {{RFC9930}}, but was not
 > defined in that document.
 
 # Negotiation
 
 TEAPv2 uses the same version negotiation method as is defined in
-{{I-D.ietf-emu-rfc7170bis, Section 3.1}}, with the Version field set
+{{RFC9930, Section 3.1}}, with the Version field set
 to two (2) for TEAPv2.
 
 TEAPv2 MUST use TLS 1.3 or later.  TEAPv2 MUST NOT use TLS-PSK.
@@ -143,13 +143,13 @@ TEAPv2 MUST use TLS 1.3 or later.  TEAPv2 MUST NOT use TLS-PSK.
 # Cryptographic Calculations
 
 The crytographic calculations for TEAPv2 have been substantially
-simplified from those defined in {{I-D.ietf-emu-rfc7170bis, Section
+simplified from those defined in {{RFC9930, Section
 6}}.
 
 ## TEAP Authentication Phase 1: Key Derivations {#key-derivations}
 
 The session key seed is the same as defined in
-{{I-D.ietf-emu-rfc7170bis, Section 6.2.1}} for TEAPv2.  That
+{{RFC9930, Section 6.2.1}} for TEAPv2.  That
 definition is reproduced here verbatim:
 
 ~~~~
@@ -337,7 +337,7 @@ method as for TEAPv1.  That definition is reproduced here verbatim:
 
 CMK is taken from the DerivedKey structure which was calculated for
 this round.  The definition of BUFFER is the same as in
-{{I-D.ietf-emu-rfc7170bis, Section 6.3}} for TEAPv1.
+{{RFC9930, Section 6.3}} for TEAPv1.
 
 For TEAPv2, only one CMK is derived for each inner message.  This
 limitation also means that only one Compound-MAC is derived for the
@@ -392,19 +392,19 @@ message exchanges.
 ## TEAPv2 Message Format
 
 The TEAPv2 message format is identical to that of TEAPv1
-({{I-D.ietf-emu-rfc7170bis, Section 4.1}}) with only one change: the
+({{RFC9930, Section 4.1}}) with only one change: the
 Ver field is set to "2", to indicate that this is TEAPv2.
 
 ## TEAPv2 TLVs
 
 The TEAPv2 TLV format and TLV definitions are identical to that for
-TEAPv1 ({{I-D.ietf-emu-rfc7170bis, Section 4.2}}), with only the
+TEAPv1 ({{RFC9930, Section 4.2}}), with only the
 changes and additions noted below.
 
 ### Crypto-Binding TLV {#crypto-binding}
 
 The format of the TEAPv2 Crypto-Binding TLV is the same as for TEAPv1
-({{I-D.ietf-emu-rfc7170bis, Section 4.2.13}}), with the following
+({{RFC9930, Section 4.2.13}}), with the following
 changes:
 
 * The Version field MUST set to two (2).
